@@ -5,11 +5,12 @@ import pytest
 from jsonschema import Draft202012Validator
 
 
-@pytest.fixture(scope="module", params=["openapi.json", "2026-04-24/openapi.json"])
-def validate(request):
-    path = Path(__file__).resolve().parents[1] / "public/openapi" / request.param
-    components = json.loads(path.read_text())["components"]
+def load_document(name):
+    path = Path(__file__).resolve().parents[1] / "public/openapi" / name
+    return json.loads(path.read_text())
 
+
+def schema_validator(components):
     def check(component, instance, expected):
         validator = Draft202012Validator(
             {"$ref": f"#/components/schemas/{component}", "components": components}
@@ -18,6 +19,22 @@ def validate(request):
         assert (not errors) is expected, [error.message for error in errors]
 
     return check
+
+
+@pytest.fixture(scope="module", params=["openapi.json", "2026-04-24/openapi.json"])
+def validate(request):
+    return schema_validator(load_document(request.param)["components"])
+
+
+@pytest.fixture(scope="module")
+def components():
+    return load_document("openapi.json")["components"]
+
+
+# For behavior that differs from the latest dated release.
+@pytest.fixture(scope="module")
+def validate_current(components):
+    return schema_validator(components)
 
 
 JSON_FORMAT = {
@@ -127,3 +144,14 @@ def test_websocket_rejects_http_only_fields(validate, field, value):
     validate(
         "WebSocketResponseCreateEvent", {"type": "response.create", field: value}, False
     )
+
+
+@pytest.mark.parametrize("component", ["ReasoningParam", "Reasoning"])
+def test_minimal_reasoning_effort(validate_current, component):
+    validate_current(component, {"effort": "minimal", "summary": None}, True)
+
+
+def test_described_enum_values_match_the_enum(components):
+    for name, schema in components["schemas"].items():
+        if "x-enumDescriptions" in schema:
+            assert set(schema["x-enumDescriptions"]) == set(schema["enum"]), name

@@ -121,7 +121,15 @@ test("generated Zod preserves reference parsing and unknown-field behavior", asy
       }).success,
     ).toBe(false);
 
-    for (const effort of ["none", "low", "medium", "high", "xhigh", null]) {
+    for (const effort of [
+      "none",
+      "minimal",
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      null,
+    ]) {
       expect(reasoningParamSchema.parse({ effort })).toEqual({ effort });
     }
     expect(reasoningParamSchema.parse({})).toEqual({});

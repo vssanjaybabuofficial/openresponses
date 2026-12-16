@@ -67,6 +67,7 @@ model StreamOptionsParam {
 )
 enum ReasoningEffortEnum {
   none,
+  minimal,
   low,
   medium,
   high,

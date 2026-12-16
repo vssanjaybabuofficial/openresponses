@@ -1003,7 +1003,7 @@
       },
       "ReasoningEffortEnum": {
         "type": "string",
-        "enum": ["none", "low", "medium", "high", "xhigh"],
+        "enum": ["none", "minimal", "low", "medium", "high", "xhigh"],
         "x-enumDescriptions": {
           "high": "Use a higher reasoning effort to improve answer quality.",
           "medium": "Use a balanced reasoning effort.",
