@@ -142,7 +142,10 @@ model JsonSchemaResponseFormat {
   type: "json_schema" = "json_schema";
   name: string;
   description: string | null;
-  schema: null;
+
+  /** The JSON Schema object that was requested for the response format, if available. */
+  schema: Record<unknown> | null;
+
   strict: boolean;
 }
 

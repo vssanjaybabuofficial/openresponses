@@ -5,11 +5,12 @@ import pytest
 from jsonschema import Draft202012Validator
 
 
-@pytest.fixture(scope="module", params=["openapi.json", "2026-04-24/openapi.json"])
-def validate(request):
-    path = Path(__file__).resolve().parents[1] / "public/openapi" / request.param
-    components = json.loads(path.read_text())["components"]
+def load_document(name):
+    path = Path(__file__).resolve().parents[1] / "public/openapi" / name
+    return json.loads(path.read_text())
 
+
+def schema_validator(components):
     def check(component, instance, expected):
         validator = Draft202012Validator(
             {"$ref": f"#/components/schemas/{component}", "components": components}
@@ -18,6 +19,22 @@ def validate(request):
         assert (not errors) is expected, [error.message for error in errors]
 
     return check
+
+
+@pytest.fixture(scope="module", params=["openapi.json", "2026-04-24/openapi.json"])
+def validate(request):
+    return schema_validator(load_document(request.param)["components"])
+
+
+@pytest.fixture(scope="module")
+def components():
+    return load_document("openapi.json")["components"]
+
+
+# For behavior that differs from the latest dated release.
+@pytest.fixture(scope="module")
+def validate_current(components):
+    return schema_validator(components)
 
 
 JSON_FORMAT = {
@@ -35,10 +52,8 @@ OUTPUT_TEXT = {"type": "output_text", "text": "hello", "annotations": []}
     "component, instance, expected",
     [
         ("JsonSchemaResponseFormat", JSON_FORMAT | {"schema": None}, True),
-        ("JsonSchemaResponseFormat", JSON_FORMAT | {"schema": {}}, False),
         ("JsonSchemaResponseFormat", JSON_FORMAT, False),
         ("ReasoningItemParam", REASONING | {"content": None}, True),
-        ("ReasoningItemParam", REASONING | {"content": []}, False),
         ("ReasoningItemParam", REASONING, True),
         ("EmptyModelParam", {"extension": [None, {"nested": True}]}, True),
         ("EmptyModelParam", [], False),
@@ -127,3 +142,33 @@ def test_websocket_rejects_http_only_fields(validate, field, value):
     validate(
         "WebSocketResponseCreateEvent", {"type": "response.create", field: value}, False
     )
+
+
+REASONING_TEXT = {"type": "reasoning_text", "text": "thinking"}
+
+
+@pytest.mark.parametrize(
+    "component, instance, expected",
+    [
+        (
+            "JsonSchemaResponseFormat",
+            JSON_FORMAT | {"schema": {"type": "object", "properties": {}}},
+            True,
+        ),
+        ("JsonSchemaResponseFormat", JSON_FORMAT | {"schema": {}}, True),
+        ("JsonSchemaResponseFormat", JSON_FORMAT | {"schema": "object"}, False),
+        ("ReasoningItemParam", REASONING | {"content": [REASONING_TEXT]}, True),
+        ("ReasoningItemParam", REASONING | {"content": []}, True),
+        ("ReasoningItemParam", REASONING | {"content": [{"type": "text"}]}, False),
+    ],
+)
+def test_response_values_fit_formerly_null_only_fields(
+    validate_current, component, instance, expected
+):
+    validate_current(component, instance, expected)
+
+
+def test_reasoning_output_can_be_sent_back_as_input(validate_current):
+    item = REASONING | {"id": "rs_123", "content": [REASONING_TEXT]}
+    validate_current("ReasoningBody", item, True)
+    validate_current("ItemParam", item, True)

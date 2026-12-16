@@ -963,7 +963,16 @@
             ]
           },
           "schema": {
-            "type": "null"
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The JSON Schema object that was requested for the response format, if available."
           },
           "strict": {
             "type": "boolean"
@@ -2516,7 +2525,18 @@
             "description": "Reasoning summary content associated with this item."
           },
           "content": {
-            "type": "null"
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ReasoningTextContent"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Reasoning content from a previous response."
           },
           "encrypted_content": {
             "anyOf": [

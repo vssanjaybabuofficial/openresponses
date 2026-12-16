@@ -23,7 +23,8 @@ model ReasoningItemParam {
   /** Reasoning summary content associated with this item. */
   summary: ReasoningSummaryContentParam[];
 
-  content?: null;
+  /** Reasoning content from a previous response. */
+  content?: ReasoningTextContent[] | null;
 
   /** An encrypted representation of the reasoning content. */
   encrypted_content?: string | null;
