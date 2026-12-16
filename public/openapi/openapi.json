@@ -3001,6 +3001,33 @@
           }
         }
       },
+      "MessageItemParam": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/UserMessageItemParam"
+          },
+          {
+            "$ref": "#/components/schemas/SystemMessageItemParam"
+          },
+          {
+            "$ref": "#/components/schemas/DeveloperMessageItemParam"
+          },
+          {
+            "$ref": "#/components/schemas/AssistantMessageItemParam"
+          }
+        ],
+        "description": "A message input item. The `role` field selects the message type.",
+        "title": "Message item",
+        "discriminator": {
+          "propertyName": "role",
+          "mapping": {
+            "user": "#/components/schemas/UserMessageItemParam",
+            "system": "#/components/schemas/SystemMessageItemParam",
+            "developer": "#/components/schemas/DeveloperMessageItemParam",
+            "assistant": "#/components/schemas/AssistantMessageItemParam"
+          }
+        }
+      },
       "FunctionCallItemParam": {
         "type": "object",
         "required": ["call_id", "type", "name", "arguments"],
@@ -3140,16 +3167,7 @@
             "$ref": "#/components/schemas/CompactionSummaryItemParam"
           },
           {
-            "$ref": "#/components/schemas/UserMessageItemParam"
-          },
-          {
-            "$ref": "#/components/schemas/SystemMessageItemParam"
-          },
-          {
-            "$ref": "#/components/schemas/DeveloperMessageItemParam"
-          },
-          {
-            "$ref": "#/components/schemas/AssistantMessageItemParam"
+            "$ref": "#/components/schemas/MessageItemParam"
           },
           {
             "$ref": "#/components/schemas/FunctionCallItemParam"
@@ -3161,7 +3179,15 @@
         "x-unionTitle": "Input Item Types",
         "x-unionDisplay": "section",
         "discriminator": {
-          "propertyName": "type"
+          "propertyName": "type",
+          "mapping": {
+            "item_reference": "#/components/schemas/ItemReferenceParam",
+            "reasoning": "#/components/schemas/ReasoningItemParam",
+            "compaction": "#/components/schemas/CompactionSummaryItemParam",
+            "message": "#/components/schemas/MessageItemParam",
+            "function_call": "#/components/schemas/FunctionCallItemParam",
+            "function_call_output": "#/components/schemas/FunctionCallOutputItemParam"
+          }
         }
       },
       "IncludeEnum": {

@@ -5,11 +5,12 @@ import pytest
 from jsonschema import Draft202012Validator
 
 
-@pytest.fixture(scope="module", params=["openapi.json", "2026-04-24/openapi.json"])
-def validate(request):
-    path = Path(__file__).resolve().parents[1] / "public/openapi" / request.param
-    components = json.loads(path.read_text())["components"]
+def load_document(name):
+    path = Path(__file__).resolve().parents[1] / "public/openapi" / name
+    return json.loads(path.read_text())
 
+
+def schema_validator(components):
     def check(component, instance, expected):
         validator = Draft202012Validator(
             {"$ref": f"#/components/schemas/{component}", "components": components}
@@ -18,6 +19,22 @@ def validate(request):
         assert (not errors) is expected, [error.message for error in errors]
 
     return check
+
+
+@pytest.fixture(scope="module", params=["openapi.json", "2026-04-24/openapi.json"])
+def validate(request):
+    return schema_validator(load_document(request.param)["components"])
+
+
+@pytest.fixture(scope="module")
+def components():
+    return load_document("openapi.json")["components"]
+
+
+# For behavior that differs from the latest dated release.
+@pytest.fixture(scope="module")
+def validate_current(components):
+    return schema_validator(components)
 
 
 JSON_FORMAT = {
@@ -127,3 +144,56 @@ def test_websocket_rejects_http_only_fields(validate, field, value):
     validate(
         "WebSocketResponseCreateEvent", {"type": "response.create", field: value}, False
     )
+
+
+@pytest.mark.parametrize(
+    "fields, expected",
+    [
+        ({"type": "message", "role": "user", "content": "hello"}, True),
+        ({"type": "message", "role": "system", "content": "hello"}, True),
+        ({"type": "message", "role": "developer", "content": "hello"}, True),
+        ({"type": "message", "role": "assistant", "content": "hello"}, True),
+        ({"type": "message", "role": "unknown", "content": "hello"}, False),
+        ({"type": "message", "content": "hello"}, False),
+        ({"type": "item_reference", "id": "msg_123"}, True),
+        ({"id": "msg_123"}, True),
+        (FUNCTION_OUTPUT, True),
+    ],
+)
+def test_item_param_accepts_each_input_item(validate, fields, expected):
+    validate("ItemParam", fields, expected)
+
+
+def discriminator_values(schemas, name, property_name):
+    """Return the values that select a component, looking through nested unions."""
+    schema = schemas[name]
+    if "oneOf" in schema:
+        return {
+            value
+            for branch in schema["oneOf"]
+            for value in discriminator_values(
+                schemas, branch["$ref"].rpartition("/")[2], property_name
+            )
+        }
+    field = schema["properties"][property_name]
+    return {
+        value
+        for branch in [field, *field.get("anyOf", [])]
+        for value in branch.get("enum", [])
+    }
+
+
+@pytest.mark.parametrize("name", ["ItemParam", "MessageItemParam"])
+def test_discriminator_values_select_one_member(components, name):
+    schemas = components["schemas"]
+    union = schemas[name]
+    discriminator = union["discriminator"]
+    selected = {}
+    for branch in union["oneOf"]:
+        member = branch["$ref"].rpartition("/")[2]
+        for value in discriminator_values(
+            schemas, member, discriminator["propertyName"]
+        ):
+            assert value not in selected, f"{value!r} also selects {selected[value]}"
+            selected[value] = branch["$ref"]
+    assert discriminator["mapping"] == selected

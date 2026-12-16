@@ -206,7 +206,44 @@ model FunctionCallOutputItemParam {
   status?: FunctionCallStatus | null;
 }
 
-@extension("discriminator", #{ propertyName: "type" })
+/** A message input item. The `role` field selects the message type. */
+@summary("Message item")
+@extension(
+  "discriminator",
+  #{
+    propertyName: "role",
+    mapping: #{
+      user: "#/components/schemas/UserMessageItemParam",
+      system: "#/components/schemas/SystemMessageItemParam",
+      developer: "#/components/schemas/DeveloperMessageItemParam",
+      assistant: "#/components/schemas/AssistantMessageItemParam",
+    },
+  }
+)
+@oneOf
+union MessageItemParam {
+  UserMessageItemParam,
+  SystemMessageItemParam,
+  DeveloperMessageItemParam,
+  AssistantMessageItemParam,
+}
+
+// Every message shares `type: "message"`, so messages are grouped in
+// MessageItemParam to keep each `type` value mapped to a single member.
+@extension(
+  "discriminator",
+  #{
+    propertyName: "type",
+    mapping: #{
+      item_reference: "#/components/schemas/ItemReferenceParam",
+      reasoning: "#/components/schemas/ReasoningItemParam",
+      compaction: "#/components/schemas/CompactionSummaryItemParam",
+      message: "#/components/schemas/MessageItemParam",
+      function_call: "#/components/schemas/FunctionCallItemParam",
+      function_call_output: "#/components/schemas/FunctionCallOutputItemParam",
+    },
+  }
+)
 @extension("x-unionDisplay", "section")
 @extension("x-unionTitle", "Input Item Types")
 @oneOf
@@ -214,10 +251,7 @@ union ItemParam {
   ItemReferenceParam,
   ReasoningItemParam,
   CompactionSummaryItemParam,
-  UserMessageItemParam,
-  SystemMessageItemParam,
-  DeveloperMessageItemParam,
-  AssistantMessageItemParam,
+  MessageItemParam,
   FunctionCallItemParam,
   FunctionCallOutputItemParam,
 }

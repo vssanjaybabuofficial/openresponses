@@ -51,6 +51,7 @@ export { jsonObjectResponseFormatSchema } from "./jsonObjectResponseFormatSchema
 export { jsonSchemaResponseFormatParamSchema } from "./jsonSchemaResponseFormatParamSchema.ts";
 export { jsonSchemaResponseFormatSchema } from "./jsonSchemaResponseFormatSchema.ts";
 export { logProbSchema } from "./logProbSchema.ts";
+export { messageItemParamSchema } from "./messageItemParamSchema.ts";
 export { messageRoleSchema } from "./messageRoleSchema.ts";
 export { messageSchema } from "./messageSchema.ts";
 export { messageStatusSchema } from "./messageStatusSchema.ts";

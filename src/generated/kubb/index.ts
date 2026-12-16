@@ -51,6 +51,7 @@ export { jsonObjectResponseFormatSchema } from "./zod/jsonObjectResponseFormatSc
 export { jsonSchemaResponseFormatParamSchema } from "./zod/jsonSchemaResponseFormatParamSchema.ts";
 export { jsonSchemaResponseFormatSchema } from "./zod/jsonSchemaResponseFormatSchema.ts";
 export { logProbSchema } from "./zod/logProbSchema.ts";
+export { messageItemParamSchema } from "./zod/messageItemParamSchema.ts";
 export { messageRoleSchema } from "./zod/messageRoleSchema.ts";
 export { messageSchema } from "./zod/messageSchema.ts";
 export { messageStatusSchema } from "./zod/messageStatusSchema.ts";
